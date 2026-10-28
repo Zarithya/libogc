@@ -1771,16 +1771,15 @@ s32 WPAD_Shutdown(void)
 		wpdcb->sound_alarm = 0;
 		bte_free(__wpads_listen[i].sock);
 		__wpads_listen[i].sock = NULL;
+		if (__wpads_listen[i].wm) __wpads_listen[i].wm->sock = NULL;
 	}
 
 	__wpads_active = 0;
 	__wpads_used = 0;
 
 	__wiiuse_sensorbar_enable(0);
-	if (__wpads) {
-		wiiuse_cleanup(__wpads, WPAD_MAX_DEVICES);
-		__wpads = NULL;
-	}
+	wiiuse_cleanup(__wpads, WPAD_MAX_DEVICES);
+	__wpads = NULL;
 	_CPU_ISR_Restore(level);
 
 	BTE_Shutdown();

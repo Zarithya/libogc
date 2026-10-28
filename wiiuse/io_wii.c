@@ -60,10 +60,11 @@ static s32 __wiiuse_disconnected(void *arg,struct bte_pcb *pcb,u8 err)
 	
 	if(wm->event_cb) wm->event_cb(wm,WIIUSE_DISCONNECT);
 
-	wml->wm = NULL;
-
 	bte_free(wml->sock);
 	wml->sock = NULL;
+	wm->sock = NULL;
+
+	wml->wm = NULL;
 	return ERR_OK;
 }
 
@@ -98,6 +99,7 @@ static s32 __wiiuse_connected(void *arg,struct bte_pcb *pcb,u8 err)
 	
 	if(!wm) {
 		bte_disconnect(wml->sock);
+		bte_free(wml->sock);
 		wml->sock = NULL;
 		return ERR_OK;
 	}

@@ -14,8 +14,6 @@
 #include "wiiuse_internal.h"
 #include "io.h"
 
-static struct wiimote_t** __wm = NULL;
-
 void wiiuse_send_next_command(struct wiimote_t *wm)
 {
 	struct cmd_blk_t *cmd;
@@ -54,30 +52,25 @@ static __inline__ void __wiiuse_push_command(struct wiimote_t *wm,struct cmd_blk
 	_CPU_ISR_Restore(level);
 }
 
-void wiiuse_cleanup(struct wiimote_t **wm, int wiimotes)
+void wiiuse_cleanup(struct wiimote_t **wms, int wiimotes)
 {
 	int i = 0;
 
-	if (!wm)
+	if (!wms)
 		return;
 	
 	for (; i < wiimotes; ++i) {
-		if (wm[i]) {
-			if (wm[i]->queue_buffer) {
-				free(wm[i]->queue_buffer);
-				wm[i]->queue_buffer = NULL;
+		if (wms[i]) {
+			if (wms[i]->queue_buffer) {
+				free(wms[i]->queue_buffer);
+				wms[i]->queue_buffer = NULL;
 			}
 
-			if (wm[i]->sock) {
-				bte_free(wm[i]->sock);
-				wm[i]->sock = NULL;
-			}
-
-			free(wm[i]);
+			free(wms[i]);
 		}
 	}
 
-	free(wm);
+	free(wms);
 }
 
 #ifndef GEKKO
@@ -87,57 +80,60 @@ extern void __wiiuse_sensorbar_enable(int enable);
 struct wiimote_t** wiiuse_init(int wiimotes, wii_event_cb event_cb) {
 #endif
 	int i = 0;
+	struct wiimote_t **wms = NULL;
 
 	if (!wiimotes)
 		return NULL;
 
-	if (!__wm) {
-		__wm = malloc(sizeof(struct wiimote_t*) * wiimotes);
-		if(!__wm) return NULL;
-		memset(__wm, 0, sizeof(struct wiimote_t*) * wiimotes);
-	}
+	wms = malloc(sizeof(struct wiimote_t*) * wiimotes);
+	if(!wms) return NULL;
+	memset(wms, 0, sizeof(struct wiimote_t*) * wiimotes);
 
 	for (i = 0; i < wiimotes; ++i) {
-		if(!__wm[i])
-			__wm[i] = malloc(sizeof(struct wiimote_t));
+		wms[i] = malloc(sizeof(struct wiimote_t));
+		if (!wms[i]) {
+			wiiuse_cleanup(wms, wiimotes);
+			return NULL;
+		}
 
-		memset(__wm[i], 0, sizeof(struct wiimote_t));
-		__wm[i]->unid = i;
+		memset(wms[i], 0, sizeof(struct wiimote_t));
+		wms[i]->unid = i;
 
 		#if defined(WIN32)
-			__wm[i]->dev_handle = 0;
-			__wm[i]->stack = WIIUSE_STACK_UNKNOWN;
-			__wm[i]->normal_timeout = WIIMOTE_DEFAULT_TIMEOUT;
-			__wm[i]->exp_timeout = WIIMOTE_EXP_TIMEOUT;
-			__wm[i]->timeout = __wm[i]->normal_timeout;
+			wms[i]->dev_handle = 0;
+			wms[i]->stack = WIIUSE_STACK_UNKNOWN;
+			wms[i]->normal_timeout = WIIMOTE_DEFAULT_TIMEOUT;
+			wms[i]->exp_timeout = WIIMOTE_EXP_TIMEOUT;
+			wms[i]->timeout = wms[i]->normal_timeout;
 		#elif defined(GEKKO)
-			__wm[i]->sock = NULL;
-			__wm[i]->bdaddr = *BD_ADDR_ANY;
-			__wm[i]->event_cb = event_cb;
-			if (wiiuse_init_cmd_queue(__wm[i])) {
+			wms[i]->sock = NULL;
+			wms[i]->bdaddr = *BD_ADDR_ANY;
+			wms[i]->event_cb = event_cb;
+			if (wiiuse_init_cmd_queue(wms[i])) {
 				WIIUSE_ERROR("Could not allocate command queue");
+				wiiuse_cleanup(wms, wiimotes);
 				return NULL;
 			}
 		#elif defined(unix)
-			__wm[i]->bdaddr = *BDADDR_ANY;
-			__wm[i]->out_sock = -1;
-			__wm[i]->in_sock = -1;
+			wms[i]->bdaddr = *BDADDR_ANY;
+			wms[i]->out_sock = -1;
+			wms[i]->in_sock = -1;
 		#endif
 
-		__wm[i]->state = WIIMOTE_INIT_STATES;
-		__wm[i]->flags = WIIUSE_INIT_FLAGS;
+		wms[i]->state = WIIMOTE_INIT_STATES;
+		wms[i]->flags = WIIUSE_INIT_FLAGS;
 
-		__wm[i]->event = WIIUSE_NONE;
+		wms[i]->event = WIIUSE_NONE;
 
-		__wm[i]->exp.type = EXP_NONE;
+		wms[i]->exp.type = EXP_NONE;
 
-		wiiuse_set_aspect_ratio(__wm[i], WIIUSE_ASPECT_4_3);
-		wiiuse_set_ir_position(__wm[i], WIIUSE_IR_ABOVE);
+		wiiuse_set_aspect_ratio(wms[i], WIIUSE_ASPECT_4_3);
+		wiiuse_set_ir_position(wms[i], WIIUSE_IR_ABOVE);
 
-		__wm[i]->accel_calib.st_alpha = WIIUSE_DEFAULT_SMOOTH_ALPHA;
+		wms[i]->accel_calib.st_alpha = WIIUSE_DEFAULT_SMOOTH_ALPHA;
 	}
 
-	return __wm;
+	return wms;
 }
 
 /**
