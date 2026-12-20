@@ -29,6 +29,7 @@ distribution.
 -------------------------------------------------------------*/
 
 #include <gctypes.h>
+#include <tuxedo/env.h>
 #include <tuxedo/thread.h>
 #include <tuxedo/ppc/exception.h>
 #include <ogc/system.h>
@@ -37,6 +38,7 @@ distribution.
 #include <ogc/gx.h>
 #include <ogc/console.h>
 #include <ogc/color.h>
+#include <ogc/lwp_watchdog.h>
 #include <ogc/machine/processor.h>
 #include "console_internal.h"
 
@@ -50,7 +52,6 @@ typedef struct PPCStackFrame {
 static void *exception_xfb = (void*)0xC1700000;			//we use a static address above ArenaHi.
 static int reload_timer = -1;
 
-extern void udelay(int us);
 extern void VIDEO_SetFramebuffer(void *);
 extern void __VIClearFramebuffer(void*, u32, u32);
 extern void __reload(void);
@@ -127,7 +128,9 @@ static void waitForReload(void)
 
 		if (buttonsDown & PAD_BUTTON_A) {
 			kprintf("\x1b[2K\rReset\n");
-			*(vu32*)0x80001804 = 0; // Destroy bootstub signature
+			// Destroy bootstub signature
+			g_envBootstub->magic[0] = 0;
+			g_envBootstub->magic[1] = 0;
 			__reload();
 		}
 

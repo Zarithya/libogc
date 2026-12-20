@@ -175,6 +175,18 @@ s32 EXI_Probe(s32 nChn);
 s32 EXI_Lock(s32 nChn,s32 nDev,EXICallback unlockCB);
 
 
+/*! \fn s32 EXI_LockSync(s32 nChn, s32 nDev)
+\brief Try to lock the desired EXI channel on the given device.
+\param[in] nChn EXI channel to lock
+\param[in] nDev EXI device to lock
+
+\remark This function blocks until the EXI channel is locked, except within ISR context.
+
+\return 1 on success, <=0 on error
+*/
+s32 EXI_LockSync(s32 nChn, s32 nDev);
+
+
 /*! \fn s32 EXI_Unlock(s32 nChn)
 \brief Unlock the desired EXI channel.
 \param[in] nChn EXI channel to unlock
@@ -254,12 +266,24 @@ s32 EXI_ImmEx(s32 nChn,void *pData,u32 nLen,u32 nMode);
 \param[in] nChn EXI channel to select
 \param[in,out] pData pointer to a buffer to read/copy from/to data.
 \param[in] nLen lenght of data to transfer.
-\param[in] nMode direction of transferoperation(EXI_READ,EXI_WRITE,EXI_READWRITE)
+\param[in] nMode direction of transferoperation(EXI_READ,EXI_WRITE)
 \param[in] tc_cb pointer to a callback to call when transfer has completed. May be NULL.
 
 \return 1 on success, <=0 on error
 */
 s32 EXI_Dma(s32 nChn,void *pData,u32 nLen,u32 nMode,EXICallback tc_cb);
+
+
+/*! \fn s32 EXI_Transfer(s32 nChn,void *pData,u32 nLen,u32 nMode)
+\brief Initiates an EXI transfer using the best available mode (immediate or DMA)
+\param[in] nChn EXI channel to select
+\param[in,out] pData pointer to a buffer to read/copy from/to data.
+\param[in] nLen lenght of data to transfer.
+\param[in] nMode direction of transferoperation(EXI_READ,EXI_WRITE)
+
+\return 1 on success, <=0 on error
+*/
+s32 EXI_Transfer(s32 nChn,void *pData,u32 nLen,u32 nMode);
 
 
 /*! \fn s32 EXI_GetState(s32 nChn)

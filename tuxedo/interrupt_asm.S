@@ -60,14 +60,36 @@ FUNC_START PPCExcptIrqHandler
 	// Save GPR14-31
 	stmw    r14, PPC_CONTEXT_GPR+4*14(r12)
 
-.Lcontext_load:
-	// XX: Consider adding a thread switch callback here
+	// Save GQRs
+	.rept   8
+	mfspr   r10, GQR0+\+
+	stw     r10, PPC_CONTEXT_GQR+4*\+(r12)
+	.endr
 
+.Lcontext_load:
+	// Check if a thread switch callback is installed
+	lwz     r10, __ppc_thread_switch_cb@sda21(0)
+	cmpwi   r10, 0
+	beq+    .Lno_switch_cb
+
+	// Call thread switch callback
+	mtctr   r10
+	mr      r3, r11
+	bctrl
+	mr      r11, r3
+
+.Lno_switch_cb:
 	// Update current context
 	li      r0, 0
 	stw     r0, __ppc_next_ctx@sda21(0)
 	mtsprg2 r11
 	mr      r12, r11
+
+	// Restore GQRs
+	.rept   8
+	lwz     r10, PPC_CONTEXT_GQR+4*\+(r12)
+	mtspr   GQR0+\+, r10
+	.endr
 
 	// Restore GPR14-31
 	lmw     r14, PPC_CONTEXT_GPR+4*14(r12)
